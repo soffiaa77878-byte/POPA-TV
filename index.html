@@ -55,13 +55,52 @@ video {
 <div id="channels"></div>
 </main>
 <script>
-function loadPlaylist() {
-  const url = document.getElementById("playlist").value.trim();
-  if (!url) {
-    alert("Introduce el enlace de tu lista M3U");
-    return;
-  }
-  alert("Lista recibida. Preparando reproducción.");
+async function loadPlaylist() {
+    const url = document.getElementById("playlist").value.trim();
+    const channels = document.getElementById("channels");
+
+    if (!url) {
+        alert("Introduce el enlace de tu lista M3U");
+        return;
+    }
+
+    try {
+        const response = await fetch(url);
+
+        if (!response.ok) {
+            throw new Error("Error al cargar la lista");
+        }
+
+        const content = await response.text();
+        const lines = content.split(/\r?\n/);
+
+        channels.innerHTML = "";
+        let name = "";
+
+        for (const line of lines) {
+            if (line.startsWith("#EXTINF")) {
+                name = line.split(",").pop().trim();
+            } else if (line.trim() && !line.startsWith("#")) {
+                const stream = new URL(line.trim(), url).href;
+                const button = document.createElement("button");
+
+                button.textContent = name || "Canal";
+                button.onclick = () => {
+                    const player = document.getElementById("player");
+                    player.src = stream;
+                    player.play();
+                };
+
+                channels.appendChild(button);
+                name = "";
+            }
+        }
+
+        alert("Lista M3U cargada");
+
+    } catch (error) {
+        alert("No se pudo cargar la lista. Revisa el servidor.");
+    }
 }
 </script>
 </body>
